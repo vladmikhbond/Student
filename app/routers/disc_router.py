@@ -1,5 +1,5 @@
-import json
 import datetime as dt
+import re
 from pathlib import Path
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.templating import Jinja2Templates
@@ -25,9 +25,23 @@ async def get_disc_list(
 ):
     """ 
     Досліджує папку /data/public.
+    Обирає ті папки, в яких є файл stud_filter.txt з рег. виразом, якому відповідає рядок user.username.
     """
     path = "/data/public"
-    dirs = [dir.name for dir in Path(path).iterdir() if dir.is_dir()]
+    dirs = []
+    for directory in Path(path).iterdir():
+        if not directory.is_dir():
+            continue
+
+        # відкидає папку, що не вдповідає імені користувача 
+        filter_path = directory / "stud_filter.txt"
+        if filter_path.is_file():
+            pattern = filter_path.read_text(encoding="utf-8")
+            if re.search(pattern, user.username) is None:
+                continue
+
+        dirs.append(directory.name)
+
     return templates.TemplateResponse(request, "disc/list.html", {"dirs": dirs})
 
 
@@ -49,10 +63,3 @@ async def post_disc_log (
     print(log)
     return Response(status_code=204)
 
-
-# from urllib.parse import unquote
-
-# url = "1.05_%D0%A4%D1%83%D0%BD%D0%BA%D1%86%D1%96%D1%97__2_.html"
-# decoded = unquote(url, encoding="utf-8")
-
-# print(decoded)
